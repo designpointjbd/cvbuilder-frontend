@@ -20,5 +20,5 @@ directory = "./public"
 binding = "ASSETS"
 
 [vars]
-# Override in production with `wrangler secret put DJANGO_ORIGIN`.
-DJANGO_ORIGIN = "http://127.0.0.1:8000"
+# Public Vercel backend origin. Override locally in `.dev.vars`.
+DJANGO_ORIGIN = "https://cvbuilder-coral.vercel.app"
