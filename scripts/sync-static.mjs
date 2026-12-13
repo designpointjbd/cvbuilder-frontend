@@ -3,8 +3,8 @@
  * Sync Django's collected static files into the Worker's asset bundle.
  *
  * Source of truth:
- *   1. ../staticfiles/  (preferred — output of `manage.py collectstatic`)
- *   2. ../../static/    (fallback so `wrangler dev` works before collectstatic)
+ *   1. ../backend/staticfiles/  (preferred — output of `manage.py collectstatic`)
+ *   2. ../backend/static/       (fallback before collectstatic)
  *
  * Everything is copied to ./public/static so the public URL stays /static/...
  */
@@ -16,11 +16,15 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const workerRoot = path.resolve(here, "..");
-const projectRoot = path.resolve(workerRoot, "..", "..");
+const workspaceRoot = path.resolve(workerRoot, "..");
+const backendRoot = path.join(workspaceRoot, "backend");
+const previousProjectRoot = path.resolve(workspaceRoot, "..");
 
 const candidates = [
-  path.join(projectRoot, "staticfiles"),
-  path.join(projectRoot, "static"),
+  path.join(backendRoot, "staticfiles"),
+  path.join(backendRoot, "static"),
+  path.join(previousProjectRoot, "staticfiles"),
+  path.join(previousProjectRoot, "static"),
 ];
 
 const destination = path.join(workerRoot, "public", "static");
@@ -61,5 +65,5 @@ await mkdir(path.dirname(destination), { recursive: true });
 await cp(source, destination, { recursive: true, dereference: true });
 
 console.log(`Synced static assets`);
-console.log(`  from: ${path.relative(projectRoot, source)}`);
-console.log(`  to:   ${path.relative(projectRoot, destination)}`);
+console.log(`  from: ${path.relative(workspaceRoot, source)}`);
+console.log(`  to:   ${path.relative(workspaceRoot, destination)}`);
