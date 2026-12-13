@@ -1,0 +1,16 @@
+{
+  "name": "cvbuilder-edge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cloudflare Worker that serves static assets and proxies dynamic traffic to the Django origin.",
+  "type": "module",
+  "scripts": {
+    "sync:static": "node scripts/sync-static.mjs",
+    "dev": "npm run sync:static && wrangler dev",
+    "deploy": "npm run sync:static && wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

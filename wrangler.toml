@@ -1,0 +1,24 @@
+# Cloudflare Worker: edge for the Europass CV Builder.
+#
+# Roles:
+#   1. Serve /static/* from the assets bundle synced out of Django's
+#      staticfiles/ directory (run `npm run sync:static` first).
+#   2. Reverse-proxy every other request to the Django origin, preserving
+#      method, body, cookies and redirects.
+#
+# Deploy:
+#   wrangler secret put DJANGO_ORIGIN      # e.g. https://cvbuilder-api.vercel.app
+#   npm run deploy
+
+name = "cvbuilder-edge"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+# Override in production with `wrangler secret put DJANGO_ORIGIN`.
+DJANGO_ORIGIN = "http://127.0.0.1:8000"
