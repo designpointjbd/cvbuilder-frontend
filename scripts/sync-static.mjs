@@ -18,13 +18,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const workerRoot = path.resolve(here, "..");
 const workspaceRoot = path.resolve(workerRoot, "..");
 const backendRoot = path.join(workspaceRoot, "backend");
-const previousProjectRoot = path.resolve(workspaceRoot, "..");
 
 const candidates = [
   path.join(backendRoot, "staticfiles"),
   path.join(backendRoot, "static"),
-  path.join(previousProjectRoot, "staticfiles"),
-  path.join(previousProjectRoot, "static"),
 ];
 
 const destination = path.join(workerRoot, "public", "static");
