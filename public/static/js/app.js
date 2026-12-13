@@ -173,6 +173,103 @@
     syncCvPreview();
   }
 
+  /* ------------------------------------------------------- live builder */
+  function initBuilder(root) {
+    var builder = root.querySelector("[data-builder]");
+    if (!builder) return;
+
+    var nav = builder.querySelector("[data-builder-nav]");
+    var panels = builder.querySelectorAll("[data-builder-panel]");
+
+    function activate(name, updateUrl) {
+      if (!name) return;
+
+      Array.prototype.forEach.call(panels, function (panel) {
+        if (panel.getAttribute("data-builder-panel") === name) {
+          panel.removeAttribute("hidden");
+        } else {
+          panel.setAttribute("hidden", "hidden");
+        }
+      });
+
+      if (nav) {
+        Array.prototype.forEach.call(nav.querySelectorAll("[data-step]"), function (link) {
+          var active = link.getAttribute("data-step") === name;
+          link.classList.toggle("is-active", active);
+          if (active) link.setAttribute("aria-current", "step");
+          else link.removeAttribute("aria-current");
+        });
+      }
+
+      if (updateUrl && window.history && window.history.replaceState) {
+        var url = new URL(window.location.href);
+        url.searchParams.set("step", name);
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    }
+
+    builder.addEventListener("click", function (event) {
+      if (!(event.target instanceof Element)) return;
+      var trigger = event.target.closest("[data-step], [data-step-go]");
+      if (!trigger || !builder.contains(trigger)) return;
+      var name = trigger.getAttribute("data-step-go") || trigger.getAttribute("data-step");
+      if (!name) return;
+      event.preventDefault();
+      activate(name, true);
+      var panel = builder.querySelector('[data-builder-panel="' + name + '"]');
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  function setSaveStatus(text, state) {
+    var elt = document.getElementById("builder-save-status");
+    if (!elt) return;
+    var label = elt.querySelector("[data-save-text]");
+    if (label) label.textContent = text;
+    elt.classList.toggle("is-error", state === "error");
+    if (state === "saving") {
+      elt.dataset.state = "saving";
+    } else {
+      delete elt.dataset.state;
+    }
+  }
+
+  function initBuilderAutosave() {
+    if (document.body.dataset.builderAutosave === "1") return;
+    document.body.dataset.builderAutosave = "1";
+
+    document.body.addEventListener("htmx:beforeRequest", function (event) {
+      var elt = event.detail.elt;
+      if (!elt || !elt.hasAttribute || !elt.hasAttribute("data-autosave-form")) return;
+      setSaveStatus("Saving…", "saving");
+    });
+
+    document.body.addEventListener("htmx:afterRequest", function (event) {
+      var elt = event.detail.elt;
+      if (!elt || !elt.hasAttribute || !elt.hasAttribute("data-autosave-form")) return;
+
+      if (event.detail.successful) {
+        if (elt.hasAttribute("data-section-autosave")) {
+          var result = event.detail.xhr
+            ? event.detail.xhr.getResponseHeader("X-Builder-Autosave")
+            : null;
+          if (result === "saved") setSaveStatus("Saved automatically", "saved");
+          if (result === "invalid") {
+            setSaveStatus("Not saved — check this entry", "error");
+          }
+        }
+        // Drop any picked file so a later keystroke does not re-upload the same photo.
+        var file = elt.querySelector('input[type="file"]');
+        if (file && file.value) file.value = "";
+        return;
+      }
+
+      var status = event.detail.xhr ? event.detail.xhr.status : 0;
+      if (status === 0) return;
+      setSaveStatus("Couldn't save — try again", "error");
+    });
+  }
+
   /* ------------------------------------------------------ CV delete modal */
   function initCvDelete(root) {
     var modalEl = document.getElementById("deleteCvModal");
@@ -199,6 +296,23 @@
   function initHtmx() {
     if (!window.htmx) return;
 
+    document.body.addEventListener("click", function (event) {
+      if (!(event.target instanceof Element)) return;
+      var button = event.target.closest("[data-apply-ai-summary]");
+      if (!button) return;
+
+      var result = button.closest("[data-ai-result]");
+      var draft = result && result.querySelector("[data-ai-summary-draft]");
+      var summary = document.getElementById("id_summary");
+      if (!draft || !summary) return;
+
+      summary.value = draft.textContent.trim();
+      summary.dispatchEvent(new Event("input", { bubbles: true }));
+      button.disabled = true;
+      button.textContent = "Draft added";
+      toast("Summary draft added to your editor. Review it before saving.", "success");
+    });
+
     document.body.addEventListener("htmx:responseError", function (event) {
       var status = event.detail.xhr ? event.detail.xhr.status : 0;
       if (status === 429) {
@@ -224,6 +338,7 @@
     });
 
     document.body.addEventListener("cv-updated", refreshCvPreview);
+    initBuilderAutosave();
   }
 
   function init(root) {
@@ -232,6 +347,28 @@
     initAvatarPreview(root);
     initAlerts(root);
     initCvDelete(root);
+    initBuilder(root);
+    initCvPrint(root);
+  }
+
+  function initCvPrint(root) {
+    var printPage = root.querySelector("[data-cv-print]");
+    if (!printPage || printPage.dataset.printInitialized === "1") return;
+    printPage.dataset.printInitialized = "1";
+
+    root.querySelectorAll("[data-print-cv]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        window.print();
+      });
+    });
+
+    if (printPage.hasAttribute("data-auto-print")) {
+      var printWhenReady = function () {
+        window.setTimeout(function () { window.print(); }, 250);
+      };
+      if (document.readyState === "complete") printWhenReady();
+      else window.addEventListener("load", printWhenReady, { once: true });
+    }
   }
 
   onReady(function () {
