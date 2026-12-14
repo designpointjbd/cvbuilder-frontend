@@ -28,6 +28,18 @@ const HOP_BY_HOP = new Set([
   "host",
 ]);
 
+const RESPONSE_HOP_BY_HOP = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+  "alt-svc",
+]);
+
 function originOf(env) {
   return (env.DJANGO_ORIGIN || "").trim().replace(/\/+$/, "");
 }
@@ -108,6 +120,7 @@ async function proxy(request, env, url) {
   }
 
   const responseHeaders = new Headers(response.headers);
+  for (const name of RESPONSE_HOP_BY_HOP) responseHeaders.delete(name);
   const location = responseHeaders.get("location");
   if (location) {
     responseHeaders.set("location", rewriteLocation(location, origin, request.url));
